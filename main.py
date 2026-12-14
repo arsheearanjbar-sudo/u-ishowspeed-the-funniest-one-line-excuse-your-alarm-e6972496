@@ -27,13 +27,36 @@ LINE = (
 )
 
 
+def check_line(line):
+    """Self-check the excuse before it is written anywhere.
+
+    The entry must be exactly one line of 1-200 characters: a stray
+    newline would silently turn it into a multi-line entry, and an
+    over-long line would break the one-line format. Raises ValueError
+    if either rule is violated, so a bad edit to LINE fails loudly
+    here instead of producing a malformed entry.txt.
+    """
+    if not 1 <= len(line) <= 200:
+        raise ValueError(
+            "line must be 1-200 characters, got %d" % len(line)
+        )
+    if "\n" in line or "\r" in line:
+        raise ValueError("line must not contain a newline")
+
+
 def write_entry():
     """Write the one-line excuse to the output file.
 
     Prefers /output/entry.txt; if that directory cannot be created or
     written, falls back to ./output/entry.txt relative to the current
     working directory. Returns the path that was written.
+
+    The self-check runs first and outside the fallback loop on
+    purpose: only filesystem problems (OSError) trigger the fallback
+    to the next directory, while a malformed line is a bug in this
+    file and must raise immediately rather than being retried.
     """
+    check_line(LINE)
     candidates = ["/output", os.path.join(os.getcwd(), "output")]
     last_error = None
     for directory in candidates:
